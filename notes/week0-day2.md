@@ -4,7 +4,7 @@
 
 ## 环境
 
-- GPU：RTX 3050 Laptop 4GB（带不带 A 待确认）
+- GPU：RTX 3050 Laptop GPU 4GB（不带 A，128-bit，192 GB/s）
 - 模型：Qwen3-0.6B，FP16，HuggingFace transformers
 
 ## 结果
@@ -17,7 +17,7 @@
 ## 对账 Day 1
 
 - 显存：权重估算约 1.2 GB，实测张量 0.92 GB，同量级 ✅
-- 带宽天花板：不带 A 约 160 tok/s，带 A 约 107 tok/s。实测 30.7 tok/s，只用到约两到三成 😅
+- 带宽天花板：约 160 tok/s。实测 30.7 tok/s，只用到约两成 😅
 - 差距不在显卡，在 `generate` 的逐 token Python 开销：小模型每步计算量小，kernel 启动和 Python 循环的固定成本占比大
 
 ## 学到的
