@@ -30,3 +30,12 @@ FP16 vs INT8 vs INT4(NF4)，bitsandbytes，batch 1/8，输出 64。
 | INT4 | 19.2 | 132.1 | 0.49 |
 
 结论：量化省显存不等于加速。bitsandbytes 每步先把权重反量化回 FP16 再算，0.5B 小模型反量化开销吃掉带宽收益，INT8 的离群值分解慢约 8 倍。生产加速靠 AWQ/GPTQ + 融合反量化 kernel：权重以低精度读入、寄存器内即时还原。量化加速三要素：算法保精度、kernel 融合反量化、硬件支持低精度计算。
+
+## 实验三：AWQ 官方模型（同日）
+Qwen2.5-0.5B-Instruct-AWQ，transformers 5.x 经 gptqmodel 加载，kernel 为 AwqGEMMTritonLinear（Marlin 未启用）。
+
+| 精度 | batch=1 tok/s | batch=8 total tok/s | peak GB (b=1) |
+|---|---|---|---|
+| AWQ INT4 | 12.1 | 119.9 | 0.47 |
+
+结论：比 bnb INT4（19.2）还慢，显存最省。Triton GEMM kernel 为大 batch 设计，batch=1 矩阵向量乘分块浪费；0.5B 模型维度小，launch 与解包开销盖过带宽收益。量化加速 = 算法 × kernel × 模型规模 × batch 形态，四者对齐才加速。小模型单请求 FP16 最快。Marlin 专为小 batch 低精度 decode 设计，学思想不复现。
