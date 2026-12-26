@@ -19,3 +19,14 @@
 - Prefill 是计算瓶颈：线性层正比于长度，attention 正比于长度平方。
 - Decode 是带宽瓶颈：每步读全部权重 + 历史 KV，KV 增量相对固定开销小。
 - 生产解法：chunked prefill 切块交错、PagedAttention 分页管理 KV、prefix caching 复用前缀 KV。
+
+## 实验二：量化对比（同日）
+FP16 vs INT8 vs INT4(NF4)，bitsandbytes，batch 1/8，输出 64。
+
+| 精度 | batch=1 tok/s | batch=8 total tok/s | peak GB (b=1) |
+|---|---|---|---|
+| FP16 | 40.0 | 252.6 | 1.00 |
+| INT8 | 5.2 | 35.5 | 0.65 |
+| INT4 | 19.2 | 132.1 | 0.49 |
+
+结论：量化省显存不等于加速。bitsandbytes 每步先把权重反量化回 FP16 再算，0.5B 小模型反量化开销吃掉带宽收益，INT8 的离群值分解慢约 8 倍。生产加速靠 AWQ/GPTQ + 融合反量化 kernel：权重以低精度读入、寄存器内即时还原。量化加速三要素：算法保精度、kernel 融合反量化、硬件支持低精度计算。
